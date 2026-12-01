@@ -1,2 +1,10 @@
 [tools]
 uv = "latest"
+
+[tasks.inspect]
+description = "MCP Inspectorでサーバーを起動する"
+run = 'npx @modelcontextprotocol/inspector -e "JOB_HUNT_VAULT=$JOB_HUNT_VAULT" -- uv run job-hunt-mcp'
+
+[tasks.test]
+description = "テストを実行する"
+run = "uv run pytest"
