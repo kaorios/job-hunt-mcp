@@ -60,3 +60,12 @@ class Vault:
 
     def list_applications(self) -> list[Application]:
         return [self._load(path) for path in sorted(self.companies_dir.glob("*.md"))]
+
+    def find_application(self, company: str) -> Application:
+        """frontmatterのcompanyが一致する会社を返す。大文字・小文字は区別しない"""
+        apps = [self._load(path) for path in sorted(self.companies_dir.glob("*.md"))]
+        for app in apps:
+            if app.company.casefold() == company.casefold():
+                return app
+
+        raise NoteNotFoundError()

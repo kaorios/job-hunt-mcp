@@ -68,3 +68,12 @@ def test_list_applications_fails_on_invalid_note(vault: Vault, tmp_path: Path) -
 
     with pytest.raises(InvalidNoteError, match="Broken.md"):
         vault.list_applications()
+
+def test_find_application_by_company_ignores_case(vault: Vault) -> None:
+    app = vault.find_application("acme")
+    assert app.company == "Acme"
+
+
+def test_find_application_missing_raises(vault: Vault) -> None:
+    with pytest.raises(NoteNotFoundError):
+        vault.find_application("Nope")
