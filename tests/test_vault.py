@@ -8,6 +8,7 @@ from job_hunt_mcp.vault import (
     NoteNotFoundError,
     OutsideVaultError,
     Vault,
+    VaultNotFoundError,
 )
 
 NOTE = """---
@@ -77,3 +78,7 @@ def test_find_application_by_company_ignores_case(vault: Vault) -> None:
 def test_find_application_missing_raises(vault: Vault) -> None:
     with pytest.raises(NoteNotFoundError):
         vault.find_application("Nope")
+
+def test_missing_companies_dir_raises(tmp_path: Path) -> None:
+    with pytest.raises(VaultNotFoundError, match="companies"):
+        Vault(tmp_path)

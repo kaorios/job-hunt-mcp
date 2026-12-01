@@ -21,6 +21,9 @@ class InvalidNoteError(Exception):
         self.error = error
         super().__init__(f"{path.name}の書き方が正しくありません:\n{error}")
 
+class VaultNotFoundError(Exception):
+    """Obsidianのフォルダ、またはその中の companies フォルダが見つからない。"""
+
 def parse_note(text: str) -> tuple[dict[str, Any], str]:
     """ノートをfrontmatterと本文に分ける"""
     if not text.startswith("---\n"):
@@ -37,6 +40,8 @@ def parse_note(text: str) -> tuple[dict[str, Any], str]:
 class Vault:
     def __init__(self, root: Path) -> None:
         self.companies_dir = (root / "companies").resolve()
+        if not self.companies_dir.is_dir():
+            raise VaultNotFoundError(f"companies フォルダが見つかりません: {self.companies_dir}")
 
     # nameを渡すのはAI Agentなのでpath自体が正しいかを厳しくチェックする
     def _note_path(self, name:str) -> Path:
