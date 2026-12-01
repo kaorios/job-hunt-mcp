@@ -3,7 +3,12 @@ from pathlib import Path
 import pytest
 
 from job_hunt_mcp.models import Status
-from job_hunt_mcp.vault import NoteNotFoundError, OutsideVaultError, Vault
+from job_hunt_mcp.vault import (
+    InvalidNoteError,
+    NoteNotFoundError,
+    OutsideVaultError,
+    Vault,
+)
 
 NOTE = """---
 company: Acme
@@ -40,11 +45,26 @@ def test_list_applications_returns_all_notes(vault: Vault) -> None:
     assert [a.company for a in apps] == ["Acme"]
 
 
-def test_rejects_path_outside_companies(vault: Vault) -> None:
+@pytest.mark.parametrize(
+    "name",
+    [
+        "../private/secret",
+        "/etc/passwd",
+        "sub/../../private/secret",
+    ],
+)
+def test_rejects_path_outside_companies(vault: Vault, name: str) -> None:
     with pytest.raises(OutsideVaultError):
-        vault.get_application("../private/secret")
+        vault.get_application(name)
 
 
 def test_missing_note_raises(vault: Vault) -> None:
     with pytest.raises(NoteNotFoundError):
         vault.get_application("Nope")
+
+def test_list_applications_fails_on_invalid_note(vault: Vault, tmp_path: Path) -> None:
+    broken = NOTE.replace("Acme", "Broken").replace("書類選考", "面談1")
+    (tmp_path / "companies" / "Broken.md").write_text(broken, encoding="utf-8")
+
+    with pytest.raises(InvalidNoteError, match="Broken.md"):
+        vault.list_applications()

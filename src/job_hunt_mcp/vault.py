@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from pydantic import ValidationError
 
 from job_hunt_mcp.models import Application
 
@@ -11,6 +12,14 @@ class NoteNotFoundError(Exception):
 
 class OutsideVaultError(Exception):
     """許可された場所の外を読もうとしました"""
+
+class InvalidNoteError(Exception):
+    """ノートの書き方が異なる部分がありました"""
+
+    def __init__(self, path: Path, error: ValidationError) -> None:
+        self.path = path
+        self.error = error
+        super().__init__(f"{path.name}の書き方が正しくありません:\n{error}")
 
 def parse_note(text: str) -> tuple[dict[str, Any], str]:
     """ノートをfrontmatterと本文に分ける"""
@@ -29,6 +38,7 @@ class Vault:
     def __init__(self, root: Path) -> None:
         self.companies_dir = (root / "companies").resolve()
 
+    # nameを渡すのはAI Agentなのでpath自体が正しいかを厳しくチェックする
     def _note_path(self, name:str) -> Path:
         path = (self.companies_dir / f"{name}.md").resolve()
         if not path.is_relative_to(self.companies_dir):
@@ -37,7 +47,10 @@ class Vault:
 
     def _load(self, path:Path) -> Application:
         data, _body = parse_note(path.read_text(encoding="utf-8"))
-        return Application.model_validate(data)
+        try:
+            return Application.model_validate(data)
+        except ValidationError as e:
+            raise InvalidNoteError(path, e) from e
 
     def get_application(self, name: str) -> Application:
         path = self._note_path(name)

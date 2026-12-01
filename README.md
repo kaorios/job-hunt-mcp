@@ -12,4 +12,7 @@ uv run pytest
 
 # 最初の失敗で止まる
 uv run pytest -x
+
+# 詳しく表示する
+uv run pytest -v
 ```
