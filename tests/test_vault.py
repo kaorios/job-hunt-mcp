@@ -38,7 +38,7 @@ def vault(tmp_path: Path) -> Vault:
 
 
 def test_get_application_reads_frontmatter(vault: Vault) -> None:
-    app = vault.get_application("Acme")
+    app = vault.get_application("acme")
     assert app.company == "Acme"
     assert app.status is Status.SCREENING
     assert str(app.applied_on) == "2026-11-20"
