@@ -11,8 +11,10 @@ from job_hunt_mcp.models import Application
 class NoteNotFoundError(Exception):
     """指定された会社のノートが見つからない"""
 
+
 class OutsideVaultError(Exception):
     """許可された場所の外を読もうとしました"""
+
 
 class InvalidNoteError(Exception):
     """ノートの書き方が異なる部分がありました"""
@@ -22,14 +24,18 @@ class InvalidNoteError(Exception):
         self.error = error
         super().__init__(f"{path.parent.name}/{path.name}の書き方が正しくありません:\n{error}")
 
+
 class VaultNotFoundError(Exception):
     """Obsidianのフォルダ、またはその中の companies フォルダが見つからない。"""
+
 
 class DuplicateCompanyError(Exception):
     """Companyの値が重複しているファイルがありました"""
 
+
 class MissingApplicationError(Exception):
     """application.mdファイルが存在しません"""
+
 
 def parse_note(text: str) -> tuple[dict[str, Any], str]:
     """ノートをfrontmatterと本文に分ける"""
@@ -51,13 +57,13 @@ class Vault:
             raise VaultNotFoundError(f"companies フォルダが見つかりません: {self.companies_dir}")
 
     # nameを渡すのはAI Agentなのでpath自体が正しいかを厳しくチェックする
-    def _note_path(self, name:str) -> Path:
+    def _note_path(self, name: str) -> Path:
         path = (self.companies_dir / name / "application.md").resolve()
         if not path.is_relative_to(self.companies_dir):
             raise OutsideVaultError(name)
         return path
 
-    def _load(self, path:Path) -> Application:
+    def _load(self, path: Path) -> Application:
         data, _body = parse_note(path.read_text(encoding="utf-8"))
         try:
             return Application.model_validate(data)
@@ -86,7 +92,7 @@ class Vault:
         counts = Counter(app.company.casefold() for app in apps)
         duplicates = [name for name, n in counts.items() if n > 1]
         if duplicates:
-            raise DuplicateCompanyError({', '.join(duplicates)})
+            raise DuplicateCompanyError({", ".join(duplicates)})
 
         return apps
 

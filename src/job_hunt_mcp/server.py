@@ -18,6 +18,7 @@ from job_hunt_mcp.vault import (
 
 mcp = MCPServer("job-hunt")
 
+
 def get_vault() -> Vault:
     root = os.environ.get("JOB_HUNT_VAULT")
     if not root:
@@ -27,6 +28,7 @@ def get_vault() -> Vault:
     except VaultNotFoundError as e:
         raise ToolError(str(e)) from e
 
+
 def load_applications() -> list[Application]:
     try:
         return get_vault().list_applications()
@@ -34,6 +36,7 @@ def load_applications() -> list[Application]:
         raise ToolError(str(e)) from e
     except MissingApplicationError as e:
         raise ToolError(str(e)) from e
+
 
 @mcp.tool()
 def list_applications(include_closed: bool = False) -> list[Application]:
@@ -46,6 +49,7 @@ def list_applications(include_closed: bool = False) -> list[Application]:
         return apps
     return [app for app in apps if not app.status.is_closed]
 
+
 @mcp.tool()
 def get_application(company: str) -> Application:
     """会社名を指定して、1社分の選考情報を返す"""
@@ -56,18 +60,22 @@ def get_application(company: str) -> Application:
     except InvalidNoteError as e:
         raise ToolError(str(e)) from e
 
+
 @mcp.tool()
 def upcoming_deadlines(days: int = 7) -> list[Application]:
     """days日以内に「次にやること」の期日か来る選考を、期限の近い順に返す。期限切れのものも含む"""
     return queries.upcoming(list_applications(), today=date.today(), days=days)
+
 
 @mcp.tool()
 def stale_applications(days: int = 14) -> list[Application]:
     """days日以上更新されていない、進行中の選考を返す。"""
     return queries.stale(list_applications(), today=date.today(), days=days)
 
+
 def main() -> None:
     mcp.run()
+
 
 if __name__ == "__main__":
     main()

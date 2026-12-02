@@ -8,3 +8,18 @@ run = 'npx @modelcontextprotocol/inspector -e "JOB_HUNT_VAULT=$JOB_HUNT_VAULT" -
 [tasks.test]
 description = "テストを実行する"
 run = "uv run pytest"
+
+[tasks.lint]
+description = "ruffとpyrightでチェックする"
+run = [
+  "uv run ruff check .",
+  "uv run ruff format --check .",
+  "uv run pyright",
+]
+
+[tasks.fmt]
+description = "書式をそろえて、自動で直せる指摘を直す"
+run = [
+  "uv run ruff check --fix .",
+  "uv run ruff format .",
+]

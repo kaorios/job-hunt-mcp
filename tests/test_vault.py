@@ -66,6 +66,7 @@ def test_missing_note_raises(vault: Vault) -> None:
     with pytest.raises(NoteNotFoundError):
         vault.get_application("Nope")
 
+
 def test_list_applications_fails_on_invalid_note(vault: Vault, tmp_path: Path) -> None:
     broken_dir = tmp_path / "companies" / "broken"
     broken_dir.mkdir()
@@ -74,6 +75,7 @@ def test_list_applications_fails_on_invalid_note(vault: Vault, tmp_path: Path) -
 
     with pytest.raises(InvalidNoteError, match="broken"):
         vault.list_applications()
+
 
 def test_find_application_by_company_ignores_case(vault: Vault) -> None:
     app = vault.find_application("acme")
@@ -84,9 +86,11 @@ def test_find_application_missing_raises(vault: Vault) -> None:
     with pytest.raises(NoteNotFoundError):
         vault.find_application("Nope")
 
+
 def test_missing_companies_dir_raises(tmp_path: Path) -> None:
     with pytest.raises(VaultNotFoundError, match="companies"):
         Vault(tmp_path)
+
 
 def test_list_applications_fails_on_duplicate_company(vault: Vault, tmp_path: Path) -> None:
     duplicated_url = tmp_path / "companies" / "duplicated"
@@ -95,6 +99,7 @@ def test_list_applications_fails_on_duplicate_company(vault: Vault, tmp_path: Pa
 
     with pytest.raises(DuplicateCompanyError, match="acme"):
         vault.list_applications()
+
 
 def test_folder_without_application_md_raises(vault: Vault, tmp_path: Path) -> None:
     (tmp_path / "companies" / "beta").mkdir()

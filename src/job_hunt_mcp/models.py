@@ -20,6 +20,7 @@ class Status(StrEnum):
         """選考が終わっている状態かどうか"""
         return self in {Status.DECLINED, Status.REJECTED}
 
+
 class Application(BaseModel):
     status: Status
     company: str

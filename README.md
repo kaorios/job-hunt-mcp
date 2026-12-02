@@ -3,6 +3,8 @@
 ```
 mise run inspect   # Inspectorを起動
 mise run test      # テストを実行
+mise run lint      # 型チェック
+mise run fmt       # フォーマット修正
 ```
 
 ### 初期設定コマンド
