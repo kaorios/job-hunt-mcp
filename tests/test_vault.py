@@ -4,7 +4,9 @@ import pytest
 
 from job_hunt_mcp.models import Status
 from job_hunt_mcp.vault import (
+    DuplicateCompanyError,
     InvalidNoteError,
+    MissingApplicationError,
     NoteNotFoundError,
     OutsideVaultError,
     Vault,
@@ -25,12 +27,13 @@ applied_on: 2026-11-20
 
 @pytest.fixture
 def vault(tmp_path: Path) -> Vault:
-    companies = tmp_path / "companies"
-    companies.mkdir()
-    (companies / "Acme.md").write_text(NOTE, encoding="utf-8")
-    private = tmp_path / "private"
-    private.mkdir()
-    (private / "secret.md").write_text("秘密", encoding="utf-8")
+    acme = tmp_path / "companies" / "acme"
+    acme.mkdir(parents=True)
+    (acme / "application.md").write_text(NOTE, encoding="utf-8")
+
+    secret = tmp_path / "private" / "secret"
+    secret.mkdir(parents=True)
+    (secret / "application.md").write_text(NOTE, encoding="utf-8")
     return Vault(tmp_path)
 
 
@@ -64,10 +67,12 @@ def test_missing_note_raises(vault: Vault) -> None:
         vault.get_application("Nope")
 
 def test_list_applications_fails_on_invalid_note(vault: Vault, tmp_path: Path) -> None:
+    broken_dir = tmp_path / "companies" / "broken"
+    broken_dir.mkdir()
     broken = NOTE.replace("Acme", "Broken").replace("書類選考", "面談1")
-    (tmp_path / "companies" / "Broken.md").write_text(broken, encoding="utf-8")
+    (broken_dir / "application.md").write_text(broken, encoding="utf-8")
 
-    with pytest.raises(InvalidNoteError, match="Broken.md"):
+    with pytest.raises(InvalidNoteError, match="broken"):
         vault.list_applications()
 
 def test_find_application_by_company_ignores_case(vault: Vault) -> None:
@@ -82,3 +87,23 @@ def test_find_application_missing_raises(vault: Vault) -> None:
 def test_missing_companies_dir_raises(tmp_path: Path) -> None:
     with pytest.raises(VaultNotFoundError, match="companies"):
         Vault(tmp_path)
+
+def test_list_applications_fails_on_duplicate_company(vault: Vault, tmp_path: Path) -> None:
+    duplicated_url = tmp_path / "companies" / "duplicated"
+    duplicated_url.mkdir()
+    (duplicated_url / "application.md").write_text(NOTE, encoding="utf-8")
+
+    with pytest.raises(DuplicateCompanyError, match="acme"):
+        vault.list_applications()
+
+def test_folder_without_application_md_raises(vault: Vault, tmp_path: Path) -> None:
+    (tmp_path / "companies" / "beta").mkdir()
+
+    with pytest.raises(MissingApplicationError, match="beta"):
+        vault.list_applications()
+
+
+def test_hidden_folders_are_ignored(vault: Vault, tmp_path: Path) -> None:
+    (tmp_path / "companies" / ".git").mkdir()
+
+    assert [a.company for a in vault.list_applications()] == ["Acme"]

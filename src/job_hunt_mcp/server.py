@@ -8,7 +8,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from job_hunt_mcp import queries
 from job_hunt_mcp.models import Application
 from job_hunt_mcp.vault import (
+    DuplicateCompanyError,
     InvalidNoteError,
+    MissingApplicationError,
     NoteNotFoundError,
     Vault,
     VaultNotFoundError,
@@ -30,11 +32,16 @@ def load_applications() -> list[Application]:
         return get_vault().list_applications()
     except InvalidNoteError as e:
         raise ToolError(str(e)) from e
+    except MissingApplicationError as e:
+        raise ToolError(str(e)) from e
 
 @mcp.tool()
 def list_applications(include_closed: bool = False) -> list[Application]:
     """応募している会社の一覧を返す。include_closed=Trueのときは、辞退・お祈りの会社も含める"""
-    apps = load_applications()
+    try:
+        apps = load_applications()
+    except DuplicateCompanyError as e:
+        raise ToolError(f"同じ会社名のノートが複数あります: {e}") from e
     if include_closed:
         return apps
     return [app for app in apps if not app.status.is_closed]

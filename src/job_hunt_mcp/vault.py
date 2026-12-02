@@ -1,3 +1,4 @@
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -19,10 +20,16 @@ class InvalidNoteError(Exception):
     def __init__(self, path: Path, error: ValidationError) -> None:
         self.path = path
         self.error = error
-        super().__init__(f"{path.name}の書き方が正しくありません:\n{error}")
+        super().__init__(f"{path.parent.name}/{path.name}の書き方が正しくありません:\n{error}")
 
 class VaultNotFoundError(Exception):
     """Obsidianのフォルダ、またはその中の companies フォルダが見つからない。"""
+
+class DuplicateCompanyError(Exception):
+    """Companyの値が重複しているファイルがありました"""
+
+class MissingApplicationError(Exception):
+    """application.mdファイルが存在しません"""
 
 def parse_note(text: str) -> tuple[dict[str, Any], str]:
     """ノートをfrontmatterと本文に分ける"""
@@ -45,7 +52,7 @@ class Vault:
 
     # nameを渡すのはAI Agentなのでpath自体が正しいかを厳しくチェックする
     def _note_path(self, name:str) -> Path:
-        path = (self.companies_dir / f"{name}.md").resolve()
+        path = (self.companies_dir / name / "application.md").resolve()
         if not path.is_relative_to(self.companies_dir):
             raise OutsideVaultError(name)
         return path
@@ -64,12 +71,28 @@ class Vault:
         return self._load(path)
 
     def list_applications(self) -> list[Application]:
-        return [self._load(path) for path in sorted(self.companies_dir.glob("*.md"))]
+        apps: list[Application] = []
+
+        for folder in sorted(self.companies_dir.iterdir()):
+            if not folder.is_dir() or folder.name.startswith("."):
+                continue
+
+            path = self._note_path(folder.name)
+            if not path.is_file():
+                raise MissingApplicationError(f"application.md がありません: {folder.name}")
+
+            apps.append(self._load(path))
+
+        counts = Counter(app.company.casefold() for app in apps)
+        duplicates = [name for name, n in counts.items() if n > 1]
+        if duplicates:
+            raise DuplicateCompanyError({', '.join(duplicates)})
+
+        return apps
 
     def find_application(self, company: str) -> Application:
         """frontmatterのcompanyが一致する会社を返す。大文字・小文字は区別しない"""
-        apps = [self._load(path) for path in sorted(self.companies_dir.glob("*.md"))]
-        for app in apps:
+        for app in self.list_applications():
             if app.company.casefold() == company.casefold():
                 return app
 
